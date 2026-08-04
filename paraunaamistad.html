@@ -1,0 +1,511 @@
+```html
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Corazón Galáctico</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            overflow: hidden;
+            background: #000;
+            height: 100vh;
+            font-family: Arial, sans-serif;
+        }
+
+        canvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* PANTALLAS */
+        .pantalla {
+            position: fixed;
+            inset: 0;
+            display: none;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .pantalla.activa {
+            display: flex;
+        }
+
+        /* FRASE */
+        .frase {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: white;
+            font-size: clamp(20px, 3.5vw, 45px);
+            font-weight: bold;
+            text-align: center;
+            white-space: nowrap;
+            z-index: 10;
+            pointer-events: none;
+        }
+
+        .frase1 {
+            text-shadow:
+                0 0 5px rgb(230, 10, 10),
+                0 0 15px #ff1e00,
+                0 0 30px #ff007f,
+                0 0 50px #ff0000;
+        }
+
+        .frase2 {
+            text-shadow:
+                0 0 5px rgb(227, 12, 227),
+                0 0 15px #c800ff,
+                0 0 30px #a722ff,
+                0 0 60px #8800ff;
+        }
+
+        /* BOTONES */
+        .boton {
+            position: absolute;
+            bottom: 45px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 20;
+
+            padding: 14px 30px;
+            border: 2px solid white;
+            border-radius: 30px;
+
+            background: rgba(255, 0, 100, 0.2);
+            color: white;
+
+            font-size: 17px;
+            font-weight: bold;
+            cursor: pointer;
+
+            box-shadow:
+                0 0 10px #ff007f,
+                0 0 25px #ff007f;
+
+            transition: 0.3s;
+        }
+
+        .boton:hover {
+            transform: translateX(-50%) scale(1.08);
+            background: rgba(255, 0, 100, 0.5);
+        }
+
+        .botonRojo {
+            background: rgba(255, 0, 0, 0.2);
+            box-shadow:
+                0 0 10px red,
+                0 0 25px red;
+        }
+
+        .botonRojo:hover {
+            background: rgba(255, 0, 0, 0.5);
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- ========================= -->
+    <!-- PANTALLA 1 -->
+    <!-- ========================= -->
+
+    <div id="pantalla1" class="pantalla activa">
+
+        <canvas id="heartCanvas1"></canvas>
+
+        <div class="frase frase1">
+            YO TE QUIERO MUCHO<br>
+            MIRANDA❤️
+        </div>
+
+        <button class="boton" onclick="mostrarPantalla2()">
+            Siguiente ❤️
+        </button>
+
+    </div>
+
+
+    <!-- ========================= -->
+    <!-- PANTALLA 2 -->
+    <!-- ========================= -->
+
+    <div id="pantalla2" class="pantalla">
+
+        <canvas id="heartCanvas2"></canvas>
+
+        <div class="frase frase2">
+            NUNCA TE VAYAS<br>
+            DE MI LADO
+        </div>
+
+        <button class="boton botonRojo" onclick="mostrarPantalla1()">
+            Volver ❤️
+        </button>
+
+    </div>
+
+
+    <script>
+
+        /* ===================================
+           CAMBIO DE PANTALLAS
+        =================================== */
+
+        function mostrarPantalla2() {
+            document.getElementById("pantalla1")
+                .classList.remove("activa");
+
+            document.getElementById("pantalla2")
+                .classList.add("activa");
+        }
+
+        function mostrarPantalla1() {
+            document.getElementById("pantalla2")
+                .classList.remove("activa");
+
+            document.getElementById("pantalla1")
+                .classList.add("activa");
+        }
+
+
+        /* ===================================
+           FUNCIÓN PARA CREAR CORAZONES
+        =================================== */
+
+        function crearCorazon(canvas, colores) {
+
+            const ctx = canvas.getContext("2d");
+
+            function ajustarCanvas() {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+            }
+
+            ajustarCanvas();
+
+            let particles = [];
+
+            const particleCount = 2000;
+
+            /* Ajuste automático según pantalla */
+            const heartScale =
+                Math.min(window.innerWidth, window.innerHeight) / 45;
+
+
+            function getHeartPoint(t) {
+
+                const x =
+                    16 * Math.pow(Math.sin(t), 3);
+
+                const y =
+                    -(13 * Math.cos(t)
+                    - 5 * Math.cos(2 * t)
+                    - 2 * Math.cos(3 * t)
+                    - Math.cos(4 * t));
+
+                return {
+                    x: x * heartScale,
+                    y: y * heartScale
+                };
+            }
+
+
+            class Particle {
+
+                constructor() {
+                    this.init();
+                }
+
+                init() {
+
+                    /* Nacen en el centro */
+                    this.x = canvas.width / 2;
+                    this.y = canvas.height / 2;
+
+                    /* Punto del corazón */
+                    const t =
+                        Math.random() * Math.PI * 2;
+
+                    const point =
+                        getHeartPoint(t);
+
+                    this.targetX =
+                        point.x + canvas.width / 2;
+
+                    this.targetY =
+                        point.y + canvas.height / 2;
+
+
+                    /* Movimiento */
+                    this.vx =
+                        (Math.random() - 0.5) * 4;
+
+                    this.vy =
+                        (Math.random() - 0.5) * 4;
+
+
+                    this.accel =
+                        0.02 + Math.random() * 0.03;
+
+                    this.friction = 0.94;
+
+
+                    /* Tamaño */
+                    this.size =
+                        Math.random() * 2 + 0.5;
+
+
+                    /* Color */
+                    this.color =
+                        colores[
+                            Math.floor(
+                                Math.random() * colores.length
+                            )
+                        ];
+
+
+                    this.alpha = 1;
+
+                    this.decay =
+                        0.005 + Math.random() * 0.01;
+                }
+
+
+                update() {
+
+                    const dx =
+                        this.targetX - this.x;
+
+                    const dy =
+                        this.targetY - this.y;
+
+
+                    this.vx +=
+                        dx * this.accel;
+
+                    this.vy +=
+                        dy * this.accel;
+
+
+                    this.vx *=
+                        this.friction;
+
+                    this.vy *=
+                        this.friction;
+
+
+                    this.x += this.vx;
+                    this.y += this.vy;
+
+
+                    this.alpha -=
+                        this.decay;
+
+
+                    if (this.alpha <= 0) {
+                        this.init();
+                    }
+                }
+
+
+                draw() {
+
+                    ctx.save();
+
+                    ctx.globalAlpha =
+                        this.alpha;
+
+                    ctx.shadowBlur = 10;
+
+                    ctx.shadowColor =
+                        this.color;
+
+                    ctx.fillStyle =
+                        this.color;
+
+
+                    ctx.beginPath();
+
+                    ctx.arc(
+                        this.x,
+                        this.y,
+                        this.size,
+                        0,
+                        Math.PI * 2
+                    );
+
+                    ctx.fill();
+
+                    ctx.restore();
+                }
+            }
+
+
+            /* Crear partículas */
+            for (
+                let i = 0;
+                i < particleCount;
+                i++
+            ) {
+                particles.push(
+                    new Particle()
+                );
+            }
+
+
+            /* Resplandor central */
+            function createCenterGlow() {
+
+                const grd =
+                    ctx.createRadialGradient(
+                        canvas.width / 2,
+                        canvas.height / 2,
+                        0,
+
+                        canvas.width / 2,
+                        canvas.height / 2,
+                        60
+                    );
+
+
+                grd.addColorStop(
+                    0,
+                    "rgba(255,255,255,0.9)"
+                );
+
+                grd.addColorStop(
+                    0.2,
+                    colores[0]
+                        .replace(")", ", 0.5)")
+                );
+
+                grd.addColorStop(
+                    1,
+                    "transparent"
+                );
+
+
+                ctx.fillStyle = grd;
+
+                ctx.beginPath();
+
+                ctx.arc(
+                    canvas.width / 2,
+                    canvas.height / 2,
+                    60,
+                    0,
+                    Math.PI * 2
+                );
+
+                ctx.fill();
+            }
+
+
+            /* Animación */
+            function animate() {
+
+                ctx.fillStyle =
+                    "rgba(0,0,0,0.15)";
+
+                ctx.fillRect(
+                    0,
+                    0,
+                    canvas.width,
+                    canvas.height
+                );
+
+
+                createCenterGlow();
+
+
+                particles.forEach(
+                    particle => {
+                        particle.update();
+                        particle.draw();
+                    }
+                );
+
+
+                requestAnimationFrame(
+                    animate
+                );
+            }
+
+
+            animate();
+
+
+            /* Responsive */
+            window.addEventListener(
+                "resize",
+                () => {
+
+                    ajustarCanvas();
+
+                    particles = [];
+
+                    for (
+                        let i = 0;
+                        i < particleCount;
+                        i++
+                    ) {
+                        particles.push(
+                            new Particle()
+                        );
+                    }
+                }
+            );
+        }
+
+
+        /* ===================================
+           CORAZÓN 1 - ROSA / MORADO
+        =================================== */
+
+        crearCorazon(
+            document.getElementById(
+                "heartCanvas1"
+            ),
+            [
+                "#ff00ff",
+                "#ff007f",
+                "#00ffff",
+                "#bd00ff",
+                "#ffffff"
+            ]
+        );
+
+
+        /* ===================================
+           CORAZÓN 2 - ROJO
+        =================================== */
+
+        crearCorazon(
+            document.getElementById(
+                "heartCanvas2"
+            ),
+            [
+                "#ff0000",
+                "#ff2222",
+                "#ff5555",
+                "#ff0044",
+                "#ffffff"
+            ]
+        );
+
+    </script>
+
+</body>
+</html>
+```
